@@ -1,6 +1,6 @@
 """Register and log in with bcrypt and a local user file.
 
-Mohammed Mohammed Alhaji
+MOHAMMED ALHAJI MOHAMMED
 Data Science | CST1510
 Run with: python auth.py
 """
