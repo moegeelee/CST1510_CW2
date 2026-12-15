@@ -9,10 +9,9 @@ import sqlite3
 
 import streamlit as st
 
-from app_model.db import connect_database
 from app_model.records import load_csv
 from app_model.schema import create_user_table
-from app_model.session import init_session, log_in, log_out
+from app_model.session import connect_app_database, init_session, is_demo, log_in, log_out
 from app_model.users import get_user, login_user, register_user
 from fetch_data import RAW_FILE, tidy_data
 
@@ -20,16 +19,19 @@ st.set_page_config(page_title="Country explorer", page_icon=":material/public:",
 init_session()
 
 st.title("Country explorer", anchor=False)
-st.caption("Historical COVID-19 totals by country and territory · disease.sh")
+st.caption("Historical COVID-19 totals and World Bank trends by country")
+if is_demo():
+    st.info("Use a temporary password. Accounts and edits last only in this tab until you refresh or close it.")
 
 if st.session_state["logged_in"]:
     st.success(f"You are logged in as {st.session_state['username']}.")
-    st.write("Use **Data** to search countries, **Dashboard** to compare them and **Manage** to edit records.")
+    st.write("Search **Data**, view charts on **Dashboard** or edit records in **Manage**.")
+    st.write("Open **Compare** to explore trends or **Assistant** to ask a question.")
     if st.button("Log out"):
         log_out()
         st.rerun()
 else:
-    with closing(connect_database()) as conn:
+    with closing(connect_app_database()) as conn:
         try:
             create_user_table(conn)
             # A new checkout has the CSV only. Preserve edits on later visits.

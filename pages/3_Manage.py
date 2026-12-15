@@ -6,9 +6,8 @@ from contextlib import closing
 
 import streamlit as st
 
-from app_model.db import connect_database
 from app_model.records import add_record, delete_record, get_columns, update_record
-from app_model.session import require_login
+from app_model.session import connect_app_database, require_login
 from fetch_data import COUNT_COLUMNS
 
 
@@ -22,7 +21,7 @@ require_login()
 
 st.title("Manage the data")
 st.caption("Changes are saved in the local database. Use a new test row when trying the controls.")
-with closing(connect_database()) as conn:
+with closing(connect_app_database()) as conn:
     columns = get_columns(conn)
 
     add_tab, edit_tab, delete_tab = st.tabs(["Add a row", "Edit a value", "Delete a row"])

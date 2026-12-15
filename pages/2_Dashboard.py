@@ -4,17 +4,16 @@ from contextlib import closing
 
 import streamlit as st
 
-from app_model.db import connect_database
 from app_model.records import get_all_records
 from app_model.selection import CountrySelection
-from app_model.session import require_login
+from app_model.session import connect_app_database, require_login
 
 st.set_page_config(page_title="Dashboard", layout="wide")
 require_login()
 
 st.title("Dashboard")
 st.caption("Historical COVID-19 counts. Each row represents one country or territory.")
-with closing(connect_database()) as conn:
+with closing(connect_app_database()) as conn:
     df = get_all_records(conn)
 
 if df.empty:
