@@ -35,6 +35,7 @@ def is_valid_hash(password, hashed):
 
 
 def add_user(conn, username, password_hash, role="user"):
+    """Save the hash and keep the original spelling of the username."""
     if isinstance(password_hash, bytes):
         password_hash = password_hash.decode("ascii")
     with conn:
@@ -45,6 +46,7 @@ def add_user(conn, username, password_hash, role="user"):
 
 
 def get_user(conn, username):
+    """Look up an account regardless of capitalisation."""
     return conn.execute(
         "SELECT id, username, password_hash, role FROM users WHERE username_key = ?",
         (username.casefold(),),
@@ -52,12 +54,14 @@ def get_user(conn, username):
 
 
 def get_all_users(conn):
+    """Read account rows for local management and tests, including the hashes."""
     return conn.execute(
         "SELECT id, username, password_hash, role FROM users ORDER BY id"
     ).fetchall()
 
 
 def update_role(conn, username, new_role):
+    """Change the role for the matching username."""
     with conn:
         return conn.execute(
             "UPDATE users SET role = ? WHERE username_key = ?", (new_role, username.casefold())
@@ -65,11 +69,14 @@ def update_role(conn, username, new_role):
 
 
 def delete_user(conn, username):
+    """Remove the account and return the number of rows deleted."""
     with conn:
-        return conn.execute("DELETE FROM users WHERE username_key = ?", (username.casefold(),)).rowcount
+        sql = "DELETE FROM users WHERE username_key = ?"
+        return conn.execute(sql, (username.casefold(),)).rowcount
 
 
 def register_user(conn, username, password):
+    """Check the details and hash the password before saving a new account."""
     if not isinstance(username, str):
         return False, "Username must be text."
     username = username.strip()
@@ -89,6 +96,7 @@ def register_user(conn, username, password):
 
 
 def login_user(conn, username, password):
+    """Use the same message for an unknown account and a wrong password."""
     if isinstance(username, str):
         user = get_user(conn, username.strip())
         if user and is_valid_hash(password, user[2]):
@@ -102,7 +110,7 @@ def migrate_users_file(conn, path):
     if not path.is_file():
         return 0
     added = 0
-    with path.open(encoding="utf-8") as file, conn:
+    with conn, path.open(encoding="utf-8") as file:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS imported_usernames (
                 username TEXT PRIMARY KEY COLLATE NOCASE

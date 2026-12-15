@@ -34,13 +34,18 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(records.count_records(self.conn), 2)
 
     def test_loader_preserves_record_edits_across_runs(self):
+        self.csv.write_text(
+            "country,continent,cases,deaths,recovered,tests,population,active\n"
+            "Nigeria,Africa,24,1,20,40,100,3\n"
+            "Mauritius,Africa,10,0,9,30,80,1\n"
+        )
         main(self.folder)
-        records.update_record(self.conn, 1, "reported cases", 99)
+        records.update_record(self.conn, 1, "tests", 99)
         records.delete_record(self.conn, 2)
         main(self.folder)
         rows = records.get_all_records(self.conn)
         self.assertEqual(rows["country"].tolist(), ["Nigeria"])
-        self.assertEqual(rows["reported cases"].tolist(), [99])
+        self.assertEqual(rows["tests"].tolist(), [99])
 
     def test_failed_replacement_preserves_previous_records(self):
         records.load_csv(self.conn, self.csv)
@@ -50,12 +55,23 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(records.count_records(self.conn), 2)
         self.assertEqual(records.get_columns(self.conn), ["country", "reported cases"])
 
+    def test_search_treats_punctuation_as_text(self):
+        records.load_csv(self.conn, self.csv)
+        records.add_record(self.conn, {"country": "50%_Test", "reported cases": 0})
+        for term in ("%", "_", "50%_test"):
+            with self.subTest(term=term):
+                result = records.search_records(self.conn, "country", term)
+                self.assertEqual(result.country.tolist(), ["50%_Test"])
+
     def test_real_country_dataset(self):
         rows = records.load_csv(self.conn, DATA_FOLDER / "raw.csv")
         self.assertGreaterEqual(rows, 50)
         self.assertEqual(records.count_records(self.conn), rows)
-        nigeria = records.search_records(self.conn, "country", "Nigeria")
-        self.assertIn("Nigeria", nigeria["country"].tolist())
+        for query, country in [("nIGeria", "Nigeria"), ("RÉUNION", "Réunion"),
+                               ("CÔTE", "Côte d'Ivoire"), ("CurAÇao", "Curaçao")]:
+            with self.subTest(query=query):
+                found = records.search_records(self.conn, "country", query)
+                self.assertIn(country, found["country"].tolist())
 
 
 if __name__ == "__main__":

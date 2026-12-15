@@ -2,6 +2,7 @@
 
 
 def create_user_table(conn):
+    """Create the users table and add missing lookup keys for older accounts."""
     with conn:
         if not conn.in_transaction:
             conn.execute("BEGIN IMMEDIATE")

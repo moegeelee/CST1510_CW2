@@ -9,6 +9,7 @@ from .users import login_user, register_user
 
 
 def main():
+    """Read credentials in the terminal and keep the password hidden."""
     with closing(connect_database()) as conn:
         create_user_table(conn)
         while True:
@@ -20,15 +21,15 @@ def main():
                 if choice not in ("1", "2"):
                     print("Choose 1, 2 or 3.")
                     continue
-                name = input("Username: ")
+                username = input("Username: ")
                 password = getpass("Password: ")
             except (EOFError, KeyboardInterrupt):
                 break
             if choice == "1":
-                ok, message = register_user(conn, name, password)
+                _, message = register_user(conn, username, password)
             else:
-                ok, message = login_user(conn, name, password)
-            print(("OK: " if ok else "NO: ") + message)
+                _, message = login_user(conn, username, password)
+            print(message)
     print("Goodbye!")
 
 

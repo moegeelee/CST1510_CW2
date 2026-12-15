@@ -14,3 +14,6 @@ DATA/users.txt
 users.txt
 .streamlit/secrets.toml
 practice/
+
+# Local VS Code launch options include the private Streamlit lab.
+/CW2.code-workspace
