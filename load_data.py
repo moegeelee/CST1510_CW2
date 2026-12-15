@@ -35,3 +35,5 @@ if __name__ == "__main__":
         main()
     except (ValueError, OSError) as error:
         raise SystemExit(f"Import stopped. {error}") from error
+    else:
+        print("Import finished.")
