@@ -26,8 +26,12 @@ with closing(connect_database()) as conn:
     else:
         df = get_all_records(conn)
 
-# sort
-sort_column = st.selectbox("Sort by", df.columns)
+sort, threshold = st.columns(2)
+sort_column = sort.selectbox("Sort by", df.columns)
+minimum_cases = threshold.number_input("Minimum cases", min_value=0, step=1)
+if minimum_cases:
+    df = df[df["cases"] >= minimum_cases]
+
 largest_first = st.checkbox("Largest first", value=True)
 df = df.sort_values(sort_column, ascending=not largest_first)
 

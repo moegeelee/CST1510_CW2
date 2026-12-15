@@ -1,6 +1,4 @@
-"""
-pages/2_Dashboard.py - Week 11: numbers and charts about the data.
-"""
+# How many country records match the filters?
 
 from contextlib import closing
 
