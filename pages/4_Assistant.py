@@ -16,13 +16,13 @@ def topic(domain):
     if domain == "Cybersecurity":
         return (
             build_incident_prompt(INCIDENT),
-            "Scenario · A report went to the wrong team.",
+            "Scenario · " + INCIDENT["description"],
             "What should the team do first, and why?",
         )
     if domain == "IT Operations":
         return (
             SERVICE,
-            "Scenario · The morning import failed. The dashboard is still online.",
+            "Scenario · " + SERVICE,
             "What can users still do while the import is checked?",
         )
     with closing(connect_app_database()) as conn:

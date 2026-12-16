@@ -20,11 +20,13 @@ DOMAINS = {
     "Cybersecurity": (
         "You are a defensive incident response analyst. Discuss the fictional incident only. "
         "Give a risk level with reasons, separate evidence from assumptions, and suggest "
-        "safe containment, escalation and prevention. Never offer offensive techniques, "
+        "safe containment, escalation and prevention. Treat access as unknown. Never "
+        "claim that anyone opened the report or that it remained unopened. Prioritise "
+        "withdrawing access and notifying the data owner. Never offer offensive techniques, "
         "credential attacks, exploitation or ways to bypass controls."
     ),
     "IT Operations": (
-        "You are an IT operations lead. Explain service impact, the safest next check "
+        "You are an IT operations lead for a fictional dashboard. Explain the impact, the next check "
         "and how to confirm recovery. State what is still unknown. The only confirmed "
         "user action is reading the previous snapshot on the dashboard. It may be stale. "
         "Do not promise reports, exports, offline tools or new data. Confirm recovery "
@@ -38,13 +40,14 @@ INCIDENT = {
     "category": "Data handling",
     "severity": "Medium",
     "status": "Under review",
-    "description": "A report was shared with the wrong internal team. There is no evidence it was opened.",
+    "description": "A report went to the wrong internal team. Whether anyone opened it is unknown.",
 }
 
 
 SERVICE = (
-    "Fictional update service. The 09:00 import timed out. The previous snapshot "
-    "is still readable. The dashboard is online. The cause of the timeout is unknown."
+    "The 09:00 import timed out. The dashboard is online in read-only mode. "
+    "Users can only view the previous snapshot, which may be out of date. "
+    "The cause of the timeout is unknown."
 )
 
 
