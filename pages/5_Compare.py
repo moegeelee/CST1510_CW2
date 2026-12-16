@@ -41,14 +41,14 @@ for column, country in zip(st.columns(2), values):
                   delta=delta, delta_color="off")
 
 if values.isna().any().any():
-    st.caption("A missing value means no observation was reported. A change needs both end years.")
+    st.caption("Each gap marks a missing value. Changes require both end years.")
 available = values.notna().any().any()
 if available:
     chart = values.copy()
     chart.index = chart.index.astype(str)
     st.line_chart(chart, x_label="Year", y_label=comparison.unit, height=235)
 else:
-    st.info("No observations for this selection. Try another indicator or country.")
+    st.info("No observations for these countries and years.")
 
 if st.button("Ask about this comparison", disabled=not available):
     st.session_state["assistant_comparison"] = comparison.summary()

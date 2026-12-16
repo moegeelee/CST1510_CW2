@@ -1,8 +1,4 @@
-"""
-main.py - Week 11: the home page. Register and log in here.
-
-Run it:  streamlit run main.py
-"""
+"""Country explorer home page and account forms."""
 
 from contextlib import closing
 import sqlite3
@@ -21,12 +17,15 @@ init_session()
 st.title("Country explorer", anchor=False)
 st.caption("Historical COVID-19 totals and World Bank trends by country")
 if is_demo():
-    st.info("Use a temporary password. Accounts and edits last only in this tab until you refresh or close it.")
+    st.info("This demo resets when you reload or close the tab. Use a temporary password.")
 
 if st.session_state["logged_in"]:
-    st.success(f"You are logged in as {st.session_state['username']}.")
-    st.write("Search **Data**, view charts on **Dashboard** or edit records in **Manage**.")
-    st.write("Open **Compare** to explore trends or **Assistant** to ask a question.")
+    st.text(f"Signed in as {st.session_state['username']}")
+    st.page_link("pages/1_Data.py", label="Search country records")
+    st.page_link("pages/2_Dashboard.py", label="View the dashboard")
+    st.page_link("pages/5_Compare.py", label="Compare countries")
+    st.page_link("pages/3_Manage.py", label="Manage records")
+    st.page_link("pages/4_Assistant.py", label="Open the assistant")
     if st.button("Log out"):
         log_out()
         st.rerun()
@@ -34,7 +33,6 @@ else:
     with closing(connect_app_database()) as conn:
         try:
             create_user_table(conn)
-            # A new checkout has the CSV only. Preserve edits on later visits.
             load_csv(conn, RAW_FILE, replace=False, clean_rows=tidy_data)
         except (ValueError, OSError, sqlite3.Error) as error:
             st.error("Could not prepare the database. Check DATA/raw.csv and run python load_data.py.")
@@ -52,7 +50,7 @@ else:
                 ok, message = login_user(conn, username, password)
                 if ok:
                     user = get_user(conn, username.strip())
-                    log_in(user[1], user[3])          # the username and role stored in the database
+                    log_in(user[1], user[3])
                     st.rerun()
                 else:
                     st.error(message)

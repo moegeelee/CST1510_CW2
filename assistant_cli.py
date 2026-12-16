@@ -6,8 +6,9 @@ import pandas as pd
 
 from app_model.ai import (
     DOMAINS, INCIDENT, SERVICE, ChatError, Conversation,
-    build_data_summary, build_incident_prompt, environment_key,
+    build_data_summary, build_incident_prompt,
 )
+from app_model.session import configured_key
 from fetch_data import RAW_FILE
 
 
@@ -27,7 +28,8 @@ def inspect_prompts():
 
 
 def run_console_chat(chat, key):
-    print(f"{chat.domain} · Type quit to finish. Keep private information out of chat.")
+    mode = "Local answers" if chat.local else "Groq"
+    print(f"{mode} · {chat.domain} · Type quit to finish. Keep private information out of chat.")
     print(chat.context)
     while True:
         try:
@@ -50,15 +52,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inspect", action="store_true", help="Print local examples only")
     parser.add_argument("--domain", choices=list(DOMAINS), default="Data Science")
+    parser.add_argument("--local", action="store_true", help="Use local answers without contacting Groq")
     args = parser.parse_args()
     if args.inspect:
         inspect_prompts()
-    elif key := environment_key():
-        contexts = {
-            "Data Science": build_data_summary(pd.read_csv(RAW_FILE)),
-            "Cybersecurity": build_incident_prompt(INCIDENT),
-            "IT Operations": SERVICE,
-        }
-        run_console_chat(Conversation(args.domain, contexts[args.domain]), key)
-    else:
-        print("Set GROQ_API_KEY for chat or use --inspect to see the local examples.")
+        raise SystemExit(0)
+    key = "" if args.local else configured_key()
+    contexts = {
+        "Data Science": build_data_summary(pd.read_csv(RAW_FILE)),
+        "Cybersecurity": build_incident_prompt(INCIDENT),
+        "IT Operations": SERVICE,
+    }
+    run_console_chat(Conversation(args.domain, contexts[args.domain], local=not key), key)

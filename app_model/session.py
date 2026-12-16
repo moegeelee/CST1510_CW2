@@ -1,6 +1,4 @@
-"""
-session.py - Week 11: remember who is logged in. (st.session_state survives page reruns.)
-"""
+"""Login state and per-session settings for Country explorer."""
 
 import os
 from pathlib import Path
@@ -8,6 +6,7 @@ from tempfile import TemporaryDirectory
 
 import streamlit as st
 
+from app_model.ai import environment_key
 from app_model.db import connect_database
 
 
@@ -22,13 +21,24 @@ def is_demo():
     return str(flag).strip().lower() in {"1", "true", "yes"}
 
 
+def configured_key():
+    """Use local settings for the browser and terminal. Demos require a visitor key."""
+    if is_demo():
+        return ""
+    if key := environment_key():
+        return key
+    try:
+        return environment_key(st.secrets)
+    except FileNotFoundError:
+        return ""
+
+
 def connect_app_database():
     """Open the database used by this browser session."""
     if not is_demo():
         return connect_database()
 
-    # Keeping the directory object in session state preserves edits across
-    # reruns and removes the files when Streamlit releases the session.
+    # Keep the temporary database alive across reruns in this tab.
     if "demo_folder" not in st.session_state:
         st.session_state["demo_folder"] = TemporaryDirectory(prefix="country-")
     folder = st.session_state["demo_folder"]
@@ -36,7 +46,7 @@ def connect_app_database():
 
 
 def init_session():
-    """Make sure the three login values exist."""
+    """Start new sessions signed out."""
     if "logged_in" not in st.session_state:
         st.session_state["logged_in"] = False
         st.session_state["username"] = ""
@@ -59,10 +69,10 @@ def log_out():
 
 
 def require_login():
-    """Put this at the top of every page that needs a login. Logged out? The page stops here."""
+    """Stop a protected page before it loads data for a signed-out visitor."""
     init_session()
     if not st.session_state["logged_in"]:
-        st.warning("Please log in first on the main page.")
+        st.warning("Log in to open this page.")
         st.page_link("main.py", label="Go to login")
         st.stop()
     st.sidebar.text(f"Logged in as {st.session_state['username']}")
