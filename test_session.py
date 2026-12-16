@@ -85,11 +85,26 @@ class SessionTests(unittest.TestCase):
             session.log_out()
             self.assertEqual(app.session_state, {"logged_in": False, "username": "", "role": ""})
 
+    def test_public_home_has_no_intro_or_demo_banner(self):
+        with patch.dict(os.environ, CW2_DEMO="true"):
+            app = AppTest.from_file(str(Path(__file__).with_name("main.py"))).run()
+            self.addCleanup(app.session_state["demo_folder"].cleanup)
+            self.assertFalse(app.exception)
+            self.assertEqual([tab.label for tab in app.tabs], ["Log in", "Register"])
+            self.assertFalse(app.info)
+            self.assertFalse(app.caption)
+            app.session_state["logged_in"] = True
+            app.session_state["username"] = "Test"
+            app.run()
+            self.assertFalse(app.exception)
+            self.assertFalse(app.info)
+            self.assertFalse(app.caption)
+
     def test_demo_handles_a_groq_limit_in_each_domain(self):
         examples = {
-            "Data Science": "58 of 229",
-            "Cybersecurity": "withdraw access",
-            "IT Operations": "previous snapshot",
+            "Data Science": ("What percentage of entries are in Africa?", "58 of 229"),
+            "Cybersecurity": ("What should the team do first?", "withdraw access"),
+            "IT Operations": ("Is the dashboard online?", "previous snapshot"),
         }
         with (
             patch.dict(os.environ, CW2_DEMO="true"),
@@ -102,11 +117,12 @@ class SessionTests(unittest.TestCase):
             app.session_state["logged_in"] = True
             app.session_state["username"] = "Test"
             app.switch_page("pages/4_Assistant.py").run()
-            for index, (domain, expected) in enumerate(examples.items(), 1):
+            for index, (domain, (question, expected)) in enumerate(examples.items(), 1):
                 with self.subTest(domain=domain):
                     app.selectbox(key="assistant_domain").set_value(domain).run()
                     app.toggle(key="assistant_offline").set_value(False).run()
-                    next(b for b in app.button if b.label.endswith("?")).click().run()
+                    self.assertFalse(any(b.label.endswith("?") for b in app.button))
+                    app.chat_input[0].set_value(question).run()
                     self.assertFalse(app.exception)
                     self.assertTrue(app.toggle(key="assistant_offline").value)
                     self.assertIn("usage limit", app.info[0].value)

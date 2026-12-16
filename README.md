@@ -1,6 +1,6 @@
 # Country explorer
 
-[Open the public demo](https://cst1510-country-explorer.streamlit.app/). Register with a temporary password, log in and choose **Assistant**. Use the sidebar to switch between Data Science, Cybersecurity and IT Operations.
+[Open Country explorer](https://cst1510-country-explorer.streamlit.app/)
 
 Country explorer lets you search historical COVID-19 records for 229 countries and territories, edit local records and compare annual World Bank figures from 2020 to 2024.
 
@@ -36,11 +36,11 @@ Open [Country explorer](http://127.0.0.1:8511/). Register with a new password of
 
 ### Assistant setup
 
-- **Local answers** work without a key. Try a suggested question to see calculations from the saved data or a reply based on a classroom example.
+- **Local answers** use saved figures and the two fictional scenarios. They work without a key.
 - **Groq** supports live questions. Enter a [Groq key](https://console.groq.com/keys) in the masked sidebar field. To stay on the Free plan, check your account in Groq Console. Switch to local answers if you reach the [usage limit](https://console.groq.com/docs/rate-limits).
 - For a private setup, set `GROQ_API_KEY` in your environment or `.streamlit/secrets.toml` and restart the app. The Week 12 variable `AI_API_KEY` also works with a Groq key.
 
-Open **Context shared with Groq** to check what the model receives. A request includes your question, the summary or scenario and up to ten recent exchanges from that domain. Local conversations stay separate.
+**Shared with Groq** lists the data sent with each question. A request includes your question, the summary or scenario and up to ten recent exchanges from that domain. Local conversations stay separate.
 
 ## Features and usage
 
@@ -114,7 +114,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The tests use temporary databases and simulated web requests. They cover registration, filtering, edits, missing figures, session isolation, offline answers and interrupted replies. For a live check, ask the suggested question in each domain and compare the answer with the displayed context.
+The tests use temporary databases and simulated web requests. They cover registration, filtering, edits, missing figures, session isolation, offline answers and interrupted replies. For a live check, type a question in each domain and compare the reply with the data in **Shared with Groq**.
 
 ## Sources and refresh
 

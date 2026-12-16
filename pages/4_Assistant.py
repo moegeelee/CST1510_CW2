@@ -14,32 +14,15 @@ from app_model.session import configured_key, connect_app_database, is_demo, req
 
 def topic(domain):
     if domain == "Cybersecurity":
-        return (
-            build_incident_prompt(INCIDENT),
-            "Scenario · " + INCIDENT["description"],
-            "What should the team do first, and why?",
-        )
+        return build_incident_prompt(INCIDENT), INCIDENT["description"]
     if domain == "IT Operations":
-        return (
-            SERVICE,
-            "Scenario · " + SERVICE,
-            "What can users still do while the import is checked?",
-        )
+        return SERVICE, SERVICE
     with closing(connect_app_database()) as conn:
         records = get_all_records(conn)
     context = build_data_summary(records)
     if "assistant_comparison" in st.session_state:
         context += "\n" + st.session_state["assistant_comparison"]
-        return (
-            context,
-            "Your comparison from the World Bank data is attached.",
-            "How did these countries change over the selected years?",
-        )
-    return (
-        context,
-        "Ask about the country totals. Use Compare to include yearly figures.",
-        "What percentage of the entries are in Africa?",
-    )
+    return context, None
 
 
 def conversation(domain, context, local):
@@ -54,7 +37,7 @@ def conversation(domain, context, local):
 st.set_page_config(page_title="Assistant", layout="centered")
 require_login()
 domain = st.sidebar.selectbox("Domain", list(DOMAINS), key="assistant_domain")
-context, description, example = topic(domain)
+context, scenario = topic(domain)
 
 key = configured_key()
 shared = is_demo() and bool(key)
@@ -63,7 +46,6 @@ requests_used = st.session_state.get("demo_requests", 0)
 if not key:
     key = st.sidebar.text_input(
         "Groq API key", type="password", key="assistant_key",
-        help="Use a key from a Free plan account. Leave blank for local answers.",
     ).strip()
     st.sidebar.markdown("[Get a Groq key](https://console.groq.com/keys)")
 if key:
@@ -84,50 +66,46 @@ mode = "Local answers" if local else "Groq"
 chat = conversation(domain, context, local)
 
 st.title("Assistant")
-st.write(description)
+if scenario:
+    st.write(scenario)
 if fallback:
     st.info(f"{fallback} Switched to local answers.")
 if domain == "Data Science" and "assistant_comparison" in st.session_state:
     if st.button("Remove comparison"):
         del st.session_state["assistant_comparison"]
         st.rerun()
-if local:
-    st.caption("Local answers use saved figures and examples. No request goes to Groq.")
-else:
-    st.caption("Groq receives your question, recent messages and the context below. Leave out private details.")
-with st.expander("Local context" if local else "Context shared with Groq"):
-    st.text(context)
-    if not local:
-        st.caption(f"Model · {MODEL}. Up to 10 previous exchanges are included.")
-
 if st.sidebar.button("Clear chat"):
     chat.clear()
-st.sidebar.caption(f"Messages: {len(chat.history)}")
-if chat.last_tokens is not None:
-    st.sidebar.caption(f"Last request: {chat.last_tokens:,} tokens")
-if shared and not local:
-    remaining = request_limit - requests_used
-    st.sidebar.caption(f"Up to {remaining} more Groq requests in this session, subject to the shared free limit.")
+
+with st.expander("Local data" if local else "Shared with Groq"):
+    if not local:
+        st.write("Your question, the current context and up to 10 previous exchanges.")
+    if domain == "Cybersecurity":
+        st.json(INCIDENT)
+    else:
+        st.text(context)
+    st.caption(f"Messages: {len(chat.history)}")
+    if not local:
+        st.caption(f"Model: {MODEL}")
+        if chat.last_tokens is not None:
+            st.caption(f"Last request: {chat.last_tokens:,} tokens")
+        if shared:
+            st.caption(f"Session requests: {requests_used} of {request_limit}")
 
 for message in chat.history:
-    with st.chat_message(message["role"]):
-        if message["role"] == "assistant":
-            st.caption(mode)
-            st.text(message["content"].replace("**", ""))
-        else:
-            st.text(message["content"])
+    is_reply = message["role"] == "assistant"
+    with st.chat_message(message["role"], avatar=":material/chat:" if is_reply else None):
+        content = message["content"]
+        st.text(content.replace("**", "") if is_reply else content)
 
-use_example = not chat.history and st.button(example)
-question = st.chat_input("Ask a question", max_chars=1000, key=f"assistant_input_{mode}_{domain}")
-query = example if use_example else question
+query = st.chat_input("Ask a question", max_chars=1000, key=f"assistant_input_{mode}_{domain}")
 if query:
     if contains_key(query, key):
         st.error("Remove the API key from your question.")
         st.stop()
     with st.chat_message("user"):
         st.text(query)
-    with st.chat_message("assistant"):
-        st.caption(mode)
+    with st.chat_message("assistant", avatar=":material/chat:"):
         reply = st.empty()
         try:
             if shared and not local:

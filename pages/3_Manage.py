@@ -5,7 +5,7 @@ from contextlib import closing
 import streamlit as st
 
 from app_model.records import add_record, delete_record, get_columns, update_record
-from app_model.session import connect_app_database, is_demo, require_login
+from app_model.session import connect_app_database, require_login
 from fetch_data import COUNT_COLUMNS
 
 
@@ -18,10 +18,6 @@ st.set_page_config(page_title="Manage", layout="wide")
 require_login()
 
 st.title("Manage records")
-if is_demo():
-    st.caption("Changes last until you close or refresh this tab.")
-else:
-    st.caption("Changes are saved for everyone using this database.")
 with closing(connect_app_database()) as conn:
     columns = get_columns(conn)
 
@@ -43,7 +39,7 @@ with closing(connect_app_database()) as conn:
                     st.success(f"Row added. ID {added_id}.")
 
     with edit_tab:
-        row_id = st.number_input("Row ID", min_value=1, step=1, value=None, key="edit_id", help="Find row_id on the Data page.")
+        row_id = st.number_input("Row ID", min_value=1, step=1, value=None, key="edit_id")
         column = st.selectbox("Column to change", columns, key="edit_col")
         if column in COUNT_COLUMNS:
             new_value = st.number_input("New value", min_value=0, step=1, key="edit_number")

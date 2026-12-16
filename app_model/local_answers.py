@@ -48,8 +48,7 @@ def _data_answer(words, context):
         return table
     if words.intersection({"entries", "countries", "rows", "records", "count"}):
         return f"The full table has {total} entries. Snapshot date unknown."
-    return ("Offline, try asking what percentage of entries are in Africa, "
-            "the mean cases, or how two selected countries changed.")
+    return "Offline data doesn’t cover this question."
 
 
 def local_answer(domain, question, context):
@@ -67,15 +66,15 @@ def local_answer(domain, question, context):
                     "Risk is Medium because the wrong team received it, but there is no "
                     "evidence anyone opened it. The cause is unknown. Check recipients "
                     "before sharing future reports.")
-        return "Offline, ask about the fictional report, its risk or what the team should do first."
+        return "Offline records only cover the misdirected report."
     if domain == "IT Operations":
         if "09:00 import" in context and words.intersection({
             "users", "import", "dashboard", "snapshot", "service", "status", "impact",
             "available", "failed", "check", "timeout", "cause", "recovery", "recover",
         }):
-            return ("In this example the dashboard is online. Users can read the previous "
+            return ("The dashboard is online. Users can read the previous "
                     "snapshot, but it may be out of date. The 09:00 import timed out for "
                     "an unknown reason. Check the import log first. Confirm recovery with "
                     "a completed import and a newer timestamp on the dashboard.")
-        return "Offline, ask about the fictional import, dashboard availability or recovery."
+        return "Offline records only cover the 09:00 import."
     return "Choose Data Science, Cybersecurity or IT Operations."

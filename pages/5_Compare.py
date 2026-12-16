@@ -18,7 +18,7 @@ try:
     if len(countries) < 2 or len(years) < 2 or not set(SERIES).issubset(data):
         raise ValueError
 except (OSError, KeyError, ValueError):
-    st.error("The comparison data is unavailable. Run python fetch_indicators.py to refresh it.")
+    st.error("Comparison data is unavailable.")
     st.stop()
 
 measure = st.selectbox("Indicator", list(MEASURES))
@@ -28,7 +28,7 @@ others = [name for name in countries if name != first]
 second = right.selectbox("Second country", others, index=others.index("UAE") if "UAE" in others else 0)
 start, end = st.slider("Years", int(years[0]), int(years[-1]), (int(years[0]), int(years[-1])))
 if start == end:
-    st.info("Move one end of the slider to compare two different years.")
+    st.info("Select two different years.")
     st.stop()
 
 comparison = CountryComparison(data, [first, second], measure, start, end)
@@ -41,7 +41,7 @@ for column, country in zip(st.columns(2), values):
                   delta=delta, delta_color="off")
 
 if values.isna().any().any():
-    st.caption("Each gap marks a missing value. Changes require both end years.")
+    st.caption("Gaps indicate missing figures.")
 available = values.notna().any().any()
 if available:
     chart = values.copy()

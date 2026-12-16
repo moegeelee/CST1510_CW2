@@ -12,12 +12,11 @@ st.set_page_config(page_title="Dashboard", layout="wide")
 require_login()
 
 st.title("Dashboard")
-st.caption("Historical COVID-19 figures by country or territory.")
 with closing(connect_app_database()) as conn:
     df = get_all_records(conn)
 
 if df.empty:
-    st.info("There are no country records. Add a row on the Manage page.")
+    st.info("No country records.")
     st.stop()
 
 text_columns = list(df.select_dtypes(exclude="number").columns)
@@ -38,7 +37,7 @@ selection = CountrySelection(len(df), total)
 st.caption(f"{selection.summary()} ({selection.percent():.1f}%)")
 
 if df.empty:
-    st.info(f"Select at least one {category} to see the charts." if not chosen else "No matching records.")
+    st.info(f"No {category} selected." if not chosen else "No matching records.")
     st.stop()
 
 count, average, highest = st.columns(3)

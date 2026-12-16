@@ -7,7 +7,7 @@ import streamlit as st
 
 from app_model.records import load_csv
 from app_model.schema import create_user_table
-from app_model.session import connect_app_database, init_session, is_demo, log_in, log_out
+from app_model.session import connect_app_database, init_session, log_in, log_out
 from app_model.users import get_user, login_user, register_user
 from fetch_data import RAW_FILE, tidy_data
 
@@ -15,12 +15,6 @@ st.set_page_config(page_title="Country explorer", page_icon=":material/public:",
 init_session()
 
 st.title("Country explorer", anchor=False)
-st.caption("Historical COVID-19 totals and World Bank trends by country")
-if is_demo():
-    if st.session_state["logged_in"]:
-        st.caption("Reloading or closing this tab resets your account and changes.")
-    else:
-        st.info("Register with a temporary password, then log in here. Reloading or closing this tab resets the demo.")
 
 if st.session_state["logged_in"]:
     st.text(f"Signed in as {st.session_state['username']}")
@@ -37,9 +31,8 @@ else:
         try:
             create_user_table(conn)
             load_csv(conn, RAW_FILE, replace=False, clean_rows=tidy_data)
-        except (ValueError, OSError, sqlite3.Error) as error:
-            st.error("Could not prepare the database. Check DATA/raw.csv and run python load_data.py.")
-            st.caption(str(error))
+        except (ValueError, OSError, sqlite3.Error):
+            st.error("The country records are unavailable.")
             st.stop()
 
         login_tab, register_tab = st.tabs(["Log in", "Register"])
