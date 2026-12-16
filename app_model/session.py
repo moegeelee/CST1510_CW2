@@ -22,13 +22,11 @@ def is_demo():
 
 
 def configured_key():
-    """Use local settings for the browser and terminal. Demos require a visitor key."""
-    if is_demo():
-        return ""
-    if key := environment_key():
-        return key
+    """Only use the explicit demo setting when serving public sessions."""
     try:
-        return environment_key(st.secrets)
+        if is_demo():
+            return st.secrets.get("demo", {}).get("groq_key", "").strip()
+        return environment_key() or environment_key(st.secrets)
     except FileNotFoundError:
         return ""
 

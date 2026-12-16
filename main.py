@@ -17,7 +17,10 @@ init_session()
 st.title("Country explorer", anchor=False)
 st.caption("Historical COVID-19 totals and World Bank trends by country")
 if is_demo():
-    st.info("This demo resets when you reload or close the tab. Use a temporary password.")
+    if st.session_state["logged_in"]:
+        st.caption("Reloading or closing this tab resets your account and changes.")
+    else:
+        st.info("Register with a temporary password, then log in here. Reloading or closing this tab resets the demo.")
 
 if st.session_state["logged_in"]:
     st.text(f"Signed in as {st.session_state['username']}")

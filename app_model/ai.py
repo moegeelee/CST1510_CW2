@@ -67,7 +67,8 @@ def build_data_summary(records):
                     f"{name}: {len(values)} reported, mean {values.mean():.2f}, "
                     f"minimum {values.min()}, maximum {values.max()}."
                 )
-        summary.append(f"Entries in Africa: {int((records['continent'] == 'Africa').sum())}.")
+        africa = int((records['continent'] == 'Africa').sum())
+        summary.append(f"Entries in Africa: {africa} ({africa / len(records):.2%} of all entries).")
     return " ".join(summary)
 
 

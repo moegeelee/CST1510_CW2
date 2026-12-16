@@ -66,7 +66,16 @@ Select `moegeelee/CST1510_CW2`, branch `main`, entry file `main.py` and Python 3
 CW2_DEMO = true
 ```
 
-Leave server keys out of the public demo. Each visitor gets a temporary database and can supply a personal Groq key. Refreshing the tab starts a new session.
+Each browser session gets its own temporary database. Register and log in using the same tab. Reloading starts a fresh session.
+
+To enable Groq for visitors, add the following section in the private Secrets panel and replace the empty string there. Keep the key out of the repository.
+
+```toml
+[demo]
+groq_key = ""
+```
+
+Demo mode ignores local keys. With a hosted key, each session can make up to 12 live requests across the three domains, subject to the account's shared free allowance. If a request fails, the demo switches to labelled local answers and keeps them separate from the Groq chat. Without a hosted key, visitors can use local answers or provide their own key.
 
 To preview the demo on macOS or Linux, run `CW2_DEMO=true python -m streamlit run main.py --server.port 8512`. Check in two separate browser sessions that a new account in one session is unavailable in the other.
 
@@ -119,4 +128,4 @@ Mohammed Alhaji Mohammed · [moegeelee](https://github.com/moegeelee) · CST1510
 
 - Libraries include [requests](https://requests.readthedocs.io/), [pandas](https://pandas.pydata.org/), [Streamlit](https://streamlit.io/) and [bcrypt](https://pypi.org/project/bcrypt/).
 - The login and page structure follow the supplied CST1510 Week 11 lab, steps 3–6. The setup and assistant adapt the Week 12 lab, programming exercises and README template for Groq.
-- Codex assisted with adapting the lab code, input validation, debugging, connecting the existing selection class, filtering, Groq integration, local answers, World Bank comparisons, demo sessions, interface edits, tests, VS Code setup and documentation.
+- Codex assisted with adapting the lab code, input validation, debugging, connecting the existing selection class, filtering, Groq integration, local answers, World Bank comparisons, demo sessions, public deployment, interface edits, tests, VS Code setup and documentation.

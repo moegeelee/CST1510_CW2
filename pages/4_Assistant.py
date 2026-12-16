@@ -9,7 +9,7 @@ from app_model.ai import (
     build_data_summary, build_incident_prompt, check_key, contains_key,
 )
 from app_model.records import get_all_records
-from app_model.session import configured_key, connect_app_database, require_login
+from app_model.session import configured_key, connect_app_database, is_demo, require_login
 
 
 def topic(domain):
@@ -42,12 +42,24 @@ def topic(domain):
     )
 
 
+def conversation(domain, context, local):
+    """Keep each topic and its local answers separate from the Groq history."""
+    chats = st.session_state.setdefault("assistant_chats", {})
+    chat_id = ("Local answers" if local else "Groq", domain)
+    if chat_id not in chats or chats[chat_id].context != context:
+        chats[chat_id] = Conversation(domain, context, local=local)
+    return chats[chat_id]
+
+
 st.set_page_config(page_title="Assistant", layout="centered")
 require_login()
 domain = st.sidebar.selectbox("Domain", list(DOMAINS), key="assistant_domain")
 context, description, example = topic(domain)
 
 key = configured_key()
+shared = is_demo() and bool(key)
+request_limit = 12
+requests_used = st.session_state.get("demo_requests", 0)
 if not key:
     key = st.sidebar.text_input(
         "Groq API key", type="password", key="assistant_key",
@@ -61,20 +73,20 @@ if key:
         st.sidebar.warning(str(error))
         key = ""
 
+fallback = st.session_state.pop("assistant_fallback", None)
+if fallback:
+    st.session_state["assistant_offline"] = True
 local = not key or st.sidebar.toggle(
     "Use local answers", key="assistant_offline", persist_state="session",
 )
 mode = "Local answers" if local else "Groq"
 
-# Never send the local conversation when the user adds a Groq key.
-chats = st.session_state.setdefault("assistant_chats", {})
-chat_id = (mode, domain)
-if chat_id not in chats or chats[chat_id].context != context:
-    chats[chat_id] = Conversation(domain, context, local=local)
-chat = chats[chat_id]
+chat = conversation(domain, context, local)
 
 st.title("Assistant")
 st.write(description)
+if fallback:
+    st.info(f"{fallback} Switched to local answers.")
 if domain == "Data Science" and "assistant_comparison" in st.session_state:
     if st.button("Remove comparison"):
         del st.session_state["assistant_comparison"]
@@ -93,6 +105,9 @@ if st.sidebar.button("Clear chat"):
 st.sidebar.caption(f"Messages: {len(chat.history)}")
 if chat.last_tokens is not None:
     st.sidebar.caption(f"Last request: {chat.last_tokens:,} tokens")
+if shared and not local:
+    remaining = request_limit - requests_used
+    st.sidebar.caption(f"Up to {remaining} more Groq requests in this session, subject to the shared free limit.")
 
 for message in chat.history:
     with st.chat_message(message["role"]):
@@ -113,11 +128,21 @@ if query:
         st.caption(mode)
         reply = st.empty()
         try:
+            if shared and not local:
+                if requests_used >= request_limit:
+                    raise ChatError(f"This session has used its {request_limit} Groq requests.")
+                st.session_state["demo_requests"] = requests_used + 1
             answer = ""
             for part in chat.ask(query, key):
                 answer += part
                 reply.text(answer)
         except ChatError as error:
+            # Keep failed requests out of the Groq history. Only retry locally.
+            if is_demo() and not local and query.strip():
+                local_chat = conversation(domain, context, local=True)
+                reply.text("".join(local_chat.ask(query, "")))
+                st.session_state["assistant_fallback"] = str(error)
+                st.rerun()
             reply.error(str(error))
         else:
             st.rerun()

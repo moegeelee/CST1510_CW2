@@ -22,6 +22,10 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(session.configured_key(), "replacement")
             os.environ["CW2_DEMO"] = "true"
             self.assertEqual(session.configured_key(), "")
+            app.secrets["demo"] = {"groq_key": "hosted-example"}
+            self.assertEqual(session.configured_key(), "hosted-example")
+            os.environ["CW2_DEMO"] = "false"
+            self.assertEqual(session.configured_key(), "replacement")
 
     def test_local_mode_and_cloud_setting(self):
         with patch.dict(os.environ, {}, clear=True), patch.object(session, "st") as app:
@@ -80,3 +84,60 @@ class SessionTests(unittest.TestCase):
             session.log_in("Alex", "user")
             session.log_out()
             self.assertEqual(app.session_state, {"logged_in": False, "username": "", "role": ""})
+
+    def test_demo_handles_a_groq_limit_in_each_domain(self):
+        examples = {
+            "Data Science": "58 of 229",
+            "Cybersecurity": "withdraw access",
+            "IT Operations": "previous snapshot",
+        }
+        with (
+            patch.dict(os.environ, CW2_DEMO="true"),
+            patch.object(session, "configured_key", return_value="example"),
+            patch("app_model.ai.requests.post") as post,
+        ):
+            post.return_value.__enter__.return_value.status_code = 429
+            app = AppTest.from_file(str(Path(__file__).with_name("main.py"))).run()
+            self.addCleanup(app.session_state["demo_folder"].cleanup)
+            app.session_state["logged_in"] = True
+            app.session_state["username"] = "Test"
+            app.switch_page("pages/4_Assistant.py").run()
+            for index, (domain, expected) in enumerate(examples.items(), 1):
+                with self.subTest(domain=domain):
+                    app.selectbox(key="assistant_domain").set_value(domain).run()
+                    app.toggle(key="assistant_offline").set_value(False).run()
+                    next(b for b in app.button if b.label.endswith("?")).click().run()
+                    self.assertFalse(app.exception)
+                    self.assertTrue(app.toggle(key="assistant_offline").value)
+                    self.assertIn("usage limit", app.info[0].value)
+                    chats = app.session_state["assistant_chats"]
+                    self.assertEqual(chats[("Groq", domain)].history, [])
+                    self.assertIn(expected, chats[("Local answers", domain)].history[-1]["content"])
+                    self.assertEqual(post.call_count, index)
+
+    def test_cloud_key_and_session_allowance(self):
+        with patch.dict(os.environ, {}, clear=True), patch("app_model.ai.requests.post") as post:
+            response = post.return_value.__enter__.return_value
+            response.status_code = 200
+            response.iter_lines.return_value = [
+                b'data: {"choices":[{"delta":{"content":"25.33%"}}]}',
+                b'data: [DONE]',
+            ]
+            app = AppTest.from_file(str(Path(__file__).with_name("main.py")))
+            app.secrets = {"CW2_DEMO": True, "demo": {"groq_key": "cloud-example"}}
+            app.run()
+            self.addCleanup(app.session_state["demo_folder"].cleanup)
+            app.session_state["logged_in"] = True
+            app.session_state["username"] = "Test"
+            app.session_state["demo_requests"] = 11
+            app.switch_page("pages/4_Assistant.py").run()
+            self.assertFalse(app.text_input)
+            app.chat_input[0].set_value("What percentage of entries are in Africa?").run()
+            self.assertEqual(app.session_state["demo_requests"], 12)
+            self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer cloud-example")
+            app.selectbox(key="assistant_domain").set_value("IT Operations").run()
+            app.chat_input[0].set_value("Is the dashboard online?").run()
+            self.assertFalse(app.exception)
+            self.assertIn("12 Groq requests", app.info[0].value)
+            self.assertTrue(app.toggle(key="assistant_offline").value)
+            post.assert_called_once()
