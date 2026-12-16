@@ -1,5 +1,7 @@
 # Country explorer
 
+[Open the public demo](https://cst1510-country-explorer.streamlit.app/). Register with a temporary password, log in and choose **Assistant**. Use the sidebar to switch between Data Science, Cybersecurity and IT Operations.
+
 Country explorer lets you search historical COVID-19 records for 229 countries and territories, edit local records and compare annual World Bank figures from 2020 to 2024.
 
 The COVID-19 snapshot has no confirmed date. The app keeps it separate from the read-only annual figures. Both datasets work offline.

@@ -120,7 +120,7 @@ class SessionTests(unittest.TestCase):
             response = post.return_value.__enter__.return_value
             response.status_code = 200
             response.iter_lines.return_value = [
-                b'data: {"choices":[{"delta":{"content":"25.33%"}}]}',
+                b'data: {"choices":[{"delta":{"content":"**25.33%**"}}]}',
                 b'data: [DONE]',
             ]
             app = AppTest.from_file(str(Path(__file__).with_name("main.py")))
@@ -133,6 +133,7 @@ class SessionTests(unittest.TestCase):
             app.switch_page("pages/4_Assistant.py").run()
             self.assertFalse(app.text_input)
             app.chat_input[0].set_value("What percentage of entries are in Africa?").run()
+            self.assertIn("25.33%", [item.value for item in app.text])
             self.assertEqual(app.session_state["demo_requests"], 12)
             self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer cloud-example")
             app.selectbox(key="assistant_domain").set_value("IT Operations").run()

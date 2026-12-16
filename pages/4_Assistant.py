@@ -113,7 +113,9 @@ for message in chat.history:
     with st.chat_message(message["role"]):
         if message["role"] == "assistant":
             st.caption(mode)
-        st.text(message["content"])
+            st.text(message["content"].replace("**", ""))
+        else:
+            st.text(message["content"])
 
 use_example = not chat.history and st.button(example)
 question = st.chat_input("Ask a question", max_chars=1000, key=f"assistant_input_{mode}_{domain}")
@@ -135,7 +137,7 @@ if query:
             answer = ""
             for part in chat.ask(query, key):
                 answer += part
-                reply.text(answer)
+                reply.text(answer.replace("**", ""))
         except ChatError as error:
             # Keep failed requests out of the Groq history. Only retry locally.
             if is_demo() and not local and query.strip():
