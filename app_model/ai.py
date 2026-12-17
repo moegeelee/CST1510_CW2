@@ -9,7 +9,7 @@ import requests
 from app_model.local_answers import local_answer
 
 URL = "https://api.groq.com/openai/v1/chat/completions"
-MODEL = "openai/gpt-oss-20b"
+MODEL = "qwen/qwen3.8-27b"
 
 DOMAINS = {
     "Data Science": (
@@ -110,7 +110,7 @@ def stream_answer(messages, key):
     body = {
         "model": MODEL, "messages": messages, "stream": True,
         "temperature": 0.2, "max_completion_tokens": 1200,
-        "reasoning_effort": "low", "include_reasoning": False,
+        "reasoning_effort": "none", "include_reasoning": False,
         "stream_options": {"include_usage": True},
     }
     headers = {"Authorization": f"Bearer {key}"}

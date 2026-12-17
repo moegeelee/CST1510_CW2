@@ -66,7 +66,7 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(list(self.chat.ask("How many?", "demo-key")), ["Two ", "entries."])
         self.assertEqual(self.chat.last_tokens, 32)
         self.assertEqual(self.post.call_args.args[0], "https://api.groq.com/openai/v1/chat/completions")
-        self.assertEqual(self.post.call_args.kwargs["json"]["model"], "openai/gpt-oss-20b")
+        self.assertEqual(self.post.call_args.kwargs["json"]["reasoning_effort"], "none")
         self.assertFalse(self.post.call_args.kwargs["json"]["include_reasoning"])
         self.response.iter_lines.return_value = [FIRST, b'data: {"x_groq":{"usage":{"total_tokens":48}}}', DONE]
         list(self.chat.ask("Why?", "demo-key"))
@@ -93,7 +93,7 @@ class ChatTests(unittest.TestCase):
                 self.assertFalse(request.kwargs["allow_redirects"])
                 self.assertEqual(request.kwargs["headers"]["Authorization"], "Bearer demo-key")
                 body = request.kwargs["json"]
-                self.assertEqual(body["model"], "openai/gpt-oss-20b")
+                self.assertEqual(body["model"], "qwen/qwen3.8-27b")
                 self.assertTrue(body["stream_options"]["include_usage"])
                 self.assertIn(DOMAINS[domain], body["messages"][0]["content"])
                 self.assertEqual(chat.last_tokens, 32)
